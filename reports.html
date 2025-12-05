@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analiz ve Raporlar - Fitness Coach Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a365d 0%, #2d3748 50%, #ff6b35 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><g fill="%23ffffff" fill-opacity="0.03"><circle cx="30" cy="30" r="2"/></g></svg>');
+            animation: float 20s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sidebar-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.1), rgba(56, 161, 105, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .filter-button {
+            transition: all 0.3s ease;
+        }
+        
+        .filter-button.active {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: white;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Navigation Bar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-effect">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="flex items-center space-x-4">
+                        <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-arrow-left text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold gradient-text">Analiz ve Raporlar</h1>
+                            <p class="text-gray-300 text-sm">Veri Odaklı İçgörüler</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button onclick="showAdvancedReportModal()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-300">
+                        <i class="fas fa-chart-bar mr-2"></i>Gelişmiş Rapor
+                    </button>
+                    <button onclick="exportReport()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all duration-300">
+                        <i class="fas fa-download mr-2"></i>Rapor İndir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-12 gap-6">
+                
+                <!-- Left Sidebar - Filters -->
+                <div class="col-span-12 lg:col-span-3">
+                    <div class="glass-effect rounded-2xl p-6 sidebar-scroll mb-6" style="max-height: calc(100vh - 120px); overflow-y: auto;">
+                        <h2 class="text-xl font-bold mb-6">Filtreler</h2>
+                        
+                        <!-- Time Range Filter -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-300 mb-3">Zaman Aralığı</label>
+                            <div class="space-y-2">
+                                <button class="filter-button w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors active" data-range="week">
+                                    <i class="fas fa-calendar-week mr-2"></i>Bu Hafta
+                                </button>
+                                <button class="filter-button w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" data-range="month">
+                                    <i class="fas fa-calendar-alt mr-2"></i>Bu Ay
+                                </button>
+                                <button class="filter-button w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" data-range="quarter">
+                                    <i class="fas fa-calendar mr-2"></i>3 Ay
+                                </button>
+                                <button class="filter-button w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" data-range="year">
+                                    <i class="fas fa-calendar-check mr-2"></i>Bu Yıl
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Filter -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-300 mb-3">Üyeler</label>
+                            <div class="space-y-2" id="memberFilters">
+                                <!-- Member filters will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Metric Filter -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-300 mb-3">Metrikler</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="checkbox" checked class="metric-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                    <span>Kilo Değişimi</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="checkbox" checked class="metric-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                    <span>Vücut Yağ Oranı</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="checkbox" checked class="metric-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                    <span>Egzersiz Tamamlama</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="checkbox" checked class="metric-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                    <span>Beslenme Uyumu</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content Area -->
+                <div class="col-span-12 lg:col-span-9">
+                    <!-- Key Metrics -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="metric-card rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-300 text-sm">Ortalama Kilo Kaybı</p>
+                                    <p class="text-2xl font-bold gradient-text" id="avgWeightLoss">-2.3 kg</p>
+                                </div>
+                                <div class="w-12 h-12 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-weight text-orange-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-300 text-sm">Egzersiz Uyumu</p>
+                                    <p class="text-2xl font-bold gradient-text" id="exerciseCompliance">87%</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-dumbbell text-green-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-300 text-sm">Beslenme Uyumu</p>
+                                    <p class="text-2xl font-bold gradient-text" id="nutritionCompliance">92%</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-utensils text-blue-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-300 text-sm">Aktif Üye Oranı</p>
+                                    <p class="text-2xl font-bold gradient-text" id="activeMemberRate">90%</p>
+                                </div>
+                                <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-users text-purple-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <!-- Weight Progress Chart -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold">Kilo İlerleme Trendi</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                        <i class="fas fa-expand text-gray-300"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="weightTrendChart" style="height: 300px;"></div>
+                        </div>
+                        
+                        <!-- Exercise Completion Chart -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold">Egzersiz Tamamlama Oranı</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                        <i class="fas fa-expand text-gray-300"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="exerciseCompletionChart" style="height: 300px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Analytics -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                        <!-- Member Performance -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <h3 class="text-lg font-bold mb-4">Üye Performansları</h3>
+                            <div class="space-y-4" id="memberPerformance">
+                                <!-- Member performance will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Goal Achievement -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <h3 class="text-lg font-bold mb-4">Hedef Başarımı</h3>
+                            <div id="goalAchievementChart" style="height: 250px;"></div>
+                        </div>
+                        
+                        <!-- Activity Heatmap -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <h3 class="text-lg font-bold mb-4">Aktivite Isı Haritası</h3>
+                            <div id="activityHeatmap" style="height: 250px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Summary Table -->
+                    <div class="glass-effect rounded-2xl p-6 card-hover">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-bold">Detaylı Özet</h3>
+                            <div class="flex items-center space-x-2">
+                                <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                    <i class="fas fa-filter text-gray-300"></i>
+                                </button>
+                                <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                    <i class="fas fa-sort text-gray-300"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="border-b border-white/10">
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Üye</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Başlangıç Kilo</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Mevcut Kilo</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Değişim</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Egzersiz Uyumu</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Beslenme Uyumu</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-300">Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="summaryTable">
+                                    <!-- Table content will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data for reports
+        const reportData = {
+            members: [
+                {
+                    id: 'member_001',
+                    name: 'Ahmet Yılmaz',
+                    startWeight: 85,
+                    currentWeight: 83.5,
+                    startBodyFat: 18,
+                    currentBodyFat: 16.8,
+                    exerciseCompliance: 92,
+                    nutritionCompliance: 88,
+                    status: 'active',
+                    weeklyProgress: [85, 84.8, 84.5, 84.2, 83.8, 83.5]
+                },
+                {
+                    id: 'member_002',
+                    name: 'Ayşe Kaya',
+                    startWeight: 65,
+                    currentWeight: 64.2,
+                    startBodyFat: 22,
+                    currentBodyFat: 20.8,
+                    exerciseCompliance: 95,
+                    nutritionCompliance: 94,
+                    status: 'active',
+                    weeklyProgress: [65, 64.8, 64.6, 64.4, 64.3, 64.2]
+                },
+                {
+                    id: 'member_003',
+                    name: 'Mehmet Demir',
+                    startWeight: 95,
+                    currentWeight: 92.8,
+                    startBodyFat: 25,
+                    currentBodyFat: 23.5,
+                    exerciseCompliance: 78,
+                    nutritionCompliance: 85,
+                    status: 'active',
+                    weeklyProgress: [95, 94.5, 94.0, 93.6, 93.2, 92.8]
+                },
+                {
+                    id: 'member_004',
+                    name: 'Zeynep Aydın',
+                    startWeight: 58,
+                    currentWeight: 59.5,
+                    startBodyFat: 20,
+                    currentBodyFat: 19.2,
+                    status: 'active',
+                    weeklyProgress: [58, 58.2, 58.5, 58.8, 59.1, 59.5]
+                },
+                {
+                    id: 'member_005',
+                    name: 'Ali Öztürk',
+                    startWeight: 78,
+                    currentWeight: 76.8,
+                    startBodyFat: 16,
+                    currentBodyFat: 15.2,
+                    status: 'inactive',
+                    weeklyProgress: [78, 77.8, 77.5, 77.2, 77.0, 76.8]
+                }
+            ]
+        };
+
+        let currentFilters = {
+            timeRange: 'week',
+            selectedMembers: 'all',
+            metrics: ['weight', 'bodyFat', 'exercise', 'nutrition']
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeReportsPage();
+        });
+
+        function initializeReportsPage() {
+            renderMemberFilters();
+            setupFilterListeners();
+            renderAllCharts();
+            renderSummaryTable();
+            animateElements();
+        }
+
+        function renderMemberFilters() {
+            const memberFilters = document.getElementById('memberFilters');
+            if (!memberFilters) return;
+
+            memberFilters.innerHTML = `
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" checked class="member-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500" data-member="all">
+                    <span>Tüm Üyeler</span>
+                </label>
+            `;
+            
+            reportData.members.forEach(member => {
+                const memberFilter = document.createElement('label');
+                memberFilter.className = 'flex items-center space-x-3 cursor-pointer';
+                memberFilter.innerHTML = `
+                    <input type="checkbox" checked class="member-checkbox w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500" data-member="${member.id}">
+                    <span>${member.name}</span>
+                `;
+                memberFilters.appendChild(memberFilter);
+            });
+        }
+
+        function setupFilterListeners() {
+            // Time range filters
+            const rangeButtons = document.querySelectorAll('.filter-button');
+            rangeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    rangeButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilters.timeRange = this.dataset.range;
+                    updateReports();
+                });
+            });
+
+            // Member filters
+            const memberCheckboxes = document.querySelectorAll('.member-checkbox');
+            memberCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    if (this.dataset.member === 'all') {
+                        if (this.checked) {
+                            memberCheckboxes.forEach(cb => {
+                                cb.checked = true;
+                            });
+                        } else {
+                            this.checked = true;
+                        }
+                    } else {
+                        const allCheckbox = document.querySelector('.member-checkbox[data-member="all"]');
+                        const memberCheckboxesExceptAll = document.querySelectorAll('.member-checkbox:not([data-member="all"])');
+                        const allChecked = Array.from(memberCheckboxesExceptAll).every(cb => cb.checked);
+                        
+                        allCheckbox.checked = allChecked;
+                    }
+                    updateReports();
+                });
+            });
+
+            // Metric filters
+            const metricCheckboxes = document.querySelectorAll('.metric-checkbox');
+            metricCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    updateReports();
+                });
+            });
+        }
+
+        function renderAllCharts() {
+            renderWeightTrendChart();
+            renderExerciseCompletionChart();
+            renderGoalAchievementChart();
+            renderActivityHeatmap();
+            renderMemberPerformance();
+        }
+
+        function renderWeightTrendChart() {
+            const chartElement = document.getElementById('weightTrendChart');
+            if (!chartElement) return;
+
+            const chart = echarts.init(chartElement);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#ff6b35',
+                    textStyle: { color: '#ffffff' }
+                },
+                legend: {
+                    data: reportData.members.map(m => m.name),
+                    textStyle: { color: '#ffffff' },
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Hafta 1', 'Hafta 2', 'Hafta 3', 'Hafta 4', 'Hafta 5', 'Hafta 6'],
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'Kilo (kg)',
+                    nameTextStyle: { color: '#a0aec0' },
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: reportData.members.map((member, index) => ({
+                    name: member.name,
+                    type: 'line',
+                    smooth: true,
+                    data: member.weeklyProgress,
+                    lineStyle: { 
+                        color: ['#ff6b35', '#38a169', '#3182ce', '#805ad5', '#d69e2e'][index % 5],
+                        width: 2 
+                    },
+                    itemStyle: { 
+                        color: ['#ff6b35', '#38a169', '#3182ce', '#805ad5', '#d69e2e'][index % 5] 
+                    }
+                }))
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderExerciseCompletionChart() {
+            const chartElement = document.getElementById('exerciseCompletionChart');
+            if (!chartElement) return;
+
+            const chart = echarts.init(chartElement);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#38a169',
+                    textStyle: { color: '#ffffff' }
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    textStyle: { color: '#ffffff' }
+                },
+                series: [{
+                    name: 'Egzersiz Uyumu',
+                    type: 'pie',
+                    radius: '50%',
+                    data: [
+                        { value: 87, name: 'Tamamlayanlar', itemStyle: { color: '#38a169' } },
+                        { value: 13, name: 'Tamamlamayanlar', itemStyle: { color: '#e53e3e' } }
+                    ],
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderGoalAchievementChart() {
+            const chartElement = document.getElementById('goalAchievementChart');
+            if (!chartElement) return;
+
+            const chart = echarts.init(chartElement);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#3182ce',
+                    textStyle: { color: '#ffffff' }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Kilo Verme', 'Kas Kazanma', 'Forma Girme', 'Esneklik'],
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', rotate: 45 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'Başarı %',
+                    nameTextStyle: { color: '#a0aec0' },
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    name: 'Başarı Oranı',
+                    type: 'bar',
+                    data: [85, 72, 91, 68],
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: '#3182ce' },
+                                { offset: 1, color: '#2c5282' }
+                            ]
+                        }
+                    },
+                    barWidth: '60%'
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderActivityHeatmap() {
+            const chartElement = document.getElementById('activityHeatmap');
+            if (!chartElement) return;
+
+            const chart = echarts.init(chartElement);
+            
+            // Generate sample heatmap data
+            const hours = ['06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22'];
+            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+            
+            const data = [];
+            for (let i = 0; i < days.length; i++) {
+                for (let j = 0; j < hours.length; j++) {
+                    data.push([j, i, Math.floor(Math.random() * 5)]);
+                }
+            }
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    position: 'top',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#ff6b35',
+                    textStyle: { color: '#ffffff' }
+                },
+                grid: {
+                    height: '50%',
+                    top: '10%'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: hours,
+                    splitArea: { show: true },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: days,
+                    splitArea: { show: true },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                visualMap: {
+                    min: 0,
+                    max: 4,
+                    calculable: true,
+                    orient: 'horizontal',
+                    left: 'center',
+                    bottom: '15%',
+                    inRange: {
+                        color: ['#2d3748', '#4a5568', '#718096', '#a0aec0', '#ff6b35']
+                    },
+                    textStyle: { color: '#ffffff' }
+                },
+                series: [{
+                    name: 'Aktivite Seviyesi',
+                    type: 'heatmap',
+                    data: data,
+                    label: { show: false },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderMemberPerformance() {
+            const container = document.getElementById('memberPerformance');
+            if (!container) return;
+
+            container.innerHTML = '';
+            
+            reportData.members.slice(0, 5).forEach((member, index) => {
+                const performanceElement = document.createElement('div');
+                performanceElement.className = 'flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors';
+                
+                const overallScore = Math.round((member.exerciseCompliance + member.nutritionCompliance) / 2);
+                
+                performanceElement.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                            ${member.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div>
+                            <p class="font-medium text-white">${member.name}</p>
+                            <p class="text-xs text-gray-400">${member.status === 'active' ? 'Aktif' : 'Pasif'}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold gradient-text">${overallScore}%</p>
+                        <div class="w-16 bg-gray-700 rounded-full h-1.5 mt-1">
+                            <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-1.5 rounded-full" style="width: ${overallScore}%"></div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(performanceElement);
+            });
+        }
+
+        function renderSummaryTable() {
+            const tableBody = document.getElementById('summaryTable');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = '';
+            
+            reportData.members.forEach(member => {
+                const weightChange = member.currentWeight - member.startWeight;
+                const bodyFatChange = member.currentBodyFat - member.startBodyFat;
+                
+                const row = document.createElement('tr');
+                row.className = 'border-b border-white/5 hover:bg-white/5 transition-colors';
+                
+                row.innerHTML = `
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-xs">
+                                ${member.name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <span class="font-medium">${member.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4">${member.startWeight} kg</td>
+                    <td class="py-3 px-4">${member.currentWeight} kg</td>
+                    <td class="py-3 px-4">
+                        <span class="${weightChange < 0 ? 'text-green-400' : 'text-red-400'}">
+                            ${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)} kg
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-16 bg-gray-700 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: ${member.exerciseCompliance || 0}%"></div>
+                            </div>
+                            <span class="text-sm">${member.exerciseCompliance || 0}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-16 bg-gray-700 rounded-full h-2">
+                                <div class="bg-blue-500 h-2 rounded-full" style="width: ${member.nutritionCompliance || 0}%"></div>
+                            </div>
+                            <span class="text-sm">${member.nutritionCompliance || 0}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-1 rounded-full text-xs ${member.status === 'active' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                            ${member.status === 'active' ? 'Aktif' : 'Pasif'}
+                        </span>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        function updateReports() {
+            // Update all charts and tables based on current filters
+            renderAllCharts();
+            renderSummaryTable();
+            updateKeyMetrics();
+        }
+
+        function updateKeyMetrics() {
+            // Calculate and update key metrics based on filters
+            const avgWeightLoss = -2.3; // This would be calculated based on filtered data
+            const exerciseCompliance = 87;
+            const nutritionCompliance = 92;
+            const activeMemberRate = 90;
+
+            document.getElementById('avgWeightLoss').textContent = `${avgWeightLoss} kg`;
+            document.getElementById('exerciseCompliance').textContent = `${exerciseCompliance}%`;
+            document.getElementById('nutritionCompliance').textContent = `${nutritionCompliance}%`;
+            document.getElementById('activeMemberRate').textContent = `${activeMemberRate}%`;
+        }
+
+        function exportReport() {
+            // Simulate report export
+            alert('Rapor başarıyla dışa aktarıldı! (PDF formatında)');
+        }
+
+        function showAdvancedReportModal() {
+            const modal = createModal('Gelişmiş Rapor Oluştur', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Rapor Türü</label>
+                        <select id="reportType" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="comprehensive">Kapsamlı Analiz</option>
+                            <option value="progress">İlerleme Raporu</option>
+                            <option value="nutrition">Beslenme Analizi</option>
+                            <option value="exercise">Egzersiz Performansı</option>
+                            <option value="comparison">Karşılaştırmalı Analiz</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Tarih Aralığı</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="date" id="reportStartDate" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <input type="date" id="reportEndDate" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Üyeler</label>
+                        <div class="space-y-2 max-h-32 overflow-y-auto">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" checked class="report-member-all w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                <span>Tüm Üyeler</span>
+                            </label>
+                            ${reportData.members.map(member => `
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="checkbox" checked class="report-member w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500" data-member="${member.id}">
+                                    <span>${member.name}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Rapor Formatı</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="reportFormat" value="pdf" checked class="w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 focus:ring-orange-500">
+                                <span>PDF</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="reportFormat" value="excel" class="w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 focus:ring-orange-500">
+                                <span>Excel</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Ekstra İçerik</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" checked class="w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                <span>Grafikler ve İstatistikler</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" checked class="w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                <span>Karşılaştırmalar</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-orange-500 bg-gray-700 border-gray-600 rounded focus:ring-orange-500">
+                                <span>Öneriler ve Yorumlar</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            `, [
+                { text: 'İptal', class: 'bg-gray-600 hover:bg-gray-700', onclick: 'closeModal()' },
+                { text: 'Rapor Oluştur', class: 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700', onclick: 'generateAdvancedReport()' }
+            ]);
+
+            // Set default dates
+            const today = new Date();
+            const oneMonthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+            
+            document.getElementById('reportStartDate').value = oneMonthAgo.toISOString().split('T')[0];
+            document.getElementById('reportEndDate').value = today.toISOString().split('T')[0];
+
+            // Add event listener for "select all" checkbox
+            document.querySelector('.report-member-all').addEventListener('change', function() {
+                const memberCheckboxes = document.querySelectorAll('.report-member');
+                memberCheckboxes.forEach(cb => cb.checked = this.checked);
+            });
+        }
+
+        function generateAdvancedReport() {
+            const reportType = document.getElementById('reportType').value;
+            const startDate = document.getElementById('reportStartDate').value;
+            const endDate = document.getElementById('reportEndDate').value;
+            const format = document.querySelector('input[name="reportFormat"]:checked').value;
+            
+            // Simulate report generation
+            showNotification('Gelişmiş rapor oluşturuluyor...', 'info');
+            
+            setTimeout(() => {
+                showNotification(`Gelişmiş ${reportType} raporu başarıyla oluşturuldu! (${format.toUpperCase()} formatında)`, 'success');
+            }, 2000);
+            
+            closeModal();
+        }
+
+        function animateElements() {
+            anime({
+                targets: '.card-hover',
+                translateY: [20, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+
+            anime({
+                targets: '.metric-card',
+                scale: [0.9, 1],
+                opacity: [0, 1],
+                delay: anime.stagger(150, {start: 200}),
+                duration: 600,
+                easing: 'easeOutBack'
+            });
+        }
+
+        // Make charts responsive
+        window.addEventListener('resize', function() {
+            const charts = ['weightTrendChart', 'exerciseCompletionChart', 'goalAchievementChart', 'activityHeatmap'];
+            charts.forEach(chartId => {
+                const chartElement = document.getElementById(chartId);
+                if (chartElement && echarts.getInstanceByDom(chartElement)) {
+                    echarts.getInstanceByDom(chartElement).resize();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

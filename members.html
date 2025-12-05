@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Üye Yönetimi - Fitness Coach Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a365d 0%, #2d3748 50%, #ff6b35 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><g fill="%23ffffff" fill-opacity="0.03"><circle cx="30" cy="30" r="2"/></g></svg>');
+            animation: float 20s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sidebar-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+        
+        .member-card-active {
+            border-left: 4px solid #38a169;
+            background: rgba(56, 161, 105, 0.1);
+        }
+        
+        .member-card-inactive {
+            border-left: 4px solid #e53e3e;
+            background: rgba(229, 62, 62, 0.1);
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Navigation Bar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-effect">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="flex items-center space-x-4">
+                        <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-arrow-left text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold gradient-text">Üye Yönetimi</h1>
+                            <p class="text-gray-300 text-sm">Detaylı Takip Paneli</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-4 py-2 rounded-lg font-medium hover:from-orange-600 hover:to-orange-700 transition-all duration-300">
+                        <i class="fas fa-plus mr-2"></i>Yeni Üye
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-12 gap-6">
+                
+                <!-- Left Sidebar - Member List -->
+                <div class="col-span-12 lg:col-span-4">
+                    <div class="glass-effect rounded-2xl p-6 sidebar-scroll" style="max-height: calc(100vh - 120px); overflow-y: auto;">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-xl font-bold">VIP Üyeler</h2>
+                            <div class="flex items-center space-x-2">
+                                <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                    <i class="fas fa-search text-gray-300"></i>
+                                </button>
+                                <button class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                    <i class="fas fa-filter text-gray-300"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3" id="memberList">
+                            <!-- Members will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Content - Member Details -->
+                <div class="col-span-12 lg:col-span-8">
+                    <!-- Member Profile Header -->
+                    <div class="glass-effect rounded-2xl p-6 mb-6 card-hover" id="memberProfile">
+                        <!-- Profile content will be populated by JavaScript -->
+                    </div>
+
+                    <!-- Progress Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <h3 class="text-lg font-bold mb-4">Kilo İlerleme</h3>
+                            <div id="weightChart" style="height: 250px;"></div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <h3 class="text-lg font-bold mb-4">Vücut Yağ Oranı</h3>
+                            <div id="bodyFatChart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tasks and Activities -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Exercise Tasks -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold">Egzersiz Görevleri</h3>
+                                <button class="text-orange-400 hover:text-orange-300 transition-colors">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="space-y-3" id="exerciseTasks">
+                                <!-- Exercise tasks will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Nutrition Tasks -->
+                        <div class="glass-effect rounded-2xl p-6 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold">Beslenme Planı</h3>
+                                <button class="text-orange-400 hover:text-orange-300 transition-colors">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="space-y-3" id="nutritionTasks">
+                                <!-- Nutrition tasks will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="measurementModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="glass-effect rounded-2xl p-6 max-w-md w-full mx-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">Yeni Ölçüm Girişi</h3>
+                <button onclick="closeMeasurementModal()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="measurementForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Kilo (kg)</label>
+                    <input type="number" step="0.1" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Vücut Yağ Oranı (%)</label>
+                    <input type="number" step="0.1" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Bel Çevresi (cm)</label>
+                    <input type="number" step="0.1" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="closeMeasurementModal()" class="flex-1 bg-gray-600 text-white py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                        İptal
+                    </button>
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 text-white py-2 rounded-lg hover:from-orange-600 hover:to-orange-700 transition-all duration-300">
+                        Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sample member data (same as main.js)
+        const membersData = [
+            {
+                id: 'member_001',
+                name: 'Ahmet Yılmaz',
+                age: 32,
+                avatar: 'https://kimi-web-img.moonshot.cn/img/blog.nasm.org/2f39f5c004dcb324e4cb0714b675b22c36231f01.jpg',
+                goals: ['Kilo Verme', 'Kas Kazanma'],
+                weight: [85, 84.5, 84, 83.5],
+                bodyFat: [18, 17.5, 17, 16.8],
+                lastActivity: '2024-12-05',
+                status: 'active',
+                tasksCompleted: 23,
+                totalTasks: 25,
+                exerciseTasks: [
+                    { name: 'Göğüs Bası', sets: 3, reps: 12, completed: true },
+                    { name: 'Squat', sets: 4, reps: 15, completed: true },
+                    { name: 'Deadlift', sets: 3, reps: 10, completed: false },
+                    { name: 'Pull-up', sets: 3, reps: 8, completed: false }
+                ],
+                nutritionTasks: [
+                    { name: 'Protein Shake', time: '08:00', completed: true },
+                    { name: 'Öğle Yemeği', time: '12:30', completed: true },
+                    { name: 'Akşam Yemeği', time: '19:00', completed: false },
+                    { name: 'Casein Protein', time: '22:00', completed: false }
+                ]
+            },
+            {
+                id: 'member_002',
+                name: 'Ayşe Kaya',
+                age: 28,
+                avatar: 'https://kimi-web-img.moonshot.cn/img/www.trxtraining.com/17c4787b0c889a43ebc62dbacd931a3a7428a684.jpg',
+                goals: ['Forma Girme', 'Esneklik'],
+                weight: [65, 64.8, 64.5, 64.2],
+                bodyFat: [22, 21.5, 21, 20.8],
+                lastActivity: '2024-12-05',
+                status: 'active',
+                tasksCompleted: 19,
+                totalTasks: 20,
+                exerciseTasks: [
+                    { name: 'Yoga', duration: '45 dk', completed: true },
+                    { name: 'Pilates', duration: '60 dk', completed: true },
+                    { name: 'Cardio', duration: '30 dk', completed: false },
+                    { name: 'Meditasyon', duration: '15 dk', completed: false }
+                ],
+                nutritionTasks: [
+                    { name: 'Smoothie Bowl', time: '09:00', completed: true },
+                    { name: 'Salata', time: '13:00', completed: true },
+                    { name: 'Light Akşam Yemeği', time: '18:30', completed: false },
+                    { name: 'Bitki Çayı', time: '21:00', completed: false }
+                ]
+            },
+            {
+                id: 'member_003',
+                name: 'Mehmet Demir',
+                age: 35,
+                avatar: 'https://kimi-web-img.moonshot.cn/img/blog.nasm.org/0d70d0179f780ea0ed23ea5dd0609f98275d8676.jpg',
+                goals: ['Kilo Verme', 'Dayanıklılık'],
+                weight: [95, 94.2, 93.5, 92.8],
+                bodyFat: [25, 24.5, 24, 23.5],
+                lastActivity: '2024-12-04',
+                status: 'active',
+                tasksCompleted: 21,
+                totalTasks: 24,
+                exerciseTasks: [
+                    { name: 'Koşu', distance: '5 km', completed: true },
+                    { name: 'Bisiklet', duration: '45 dk', completed: false },
+                    { name: 'Yüzme', distance: '1000 m', completed: false },
+                    { name: 'Kuvvet Antrenmanı', duration: '60 dk', completed: false }
+                ],
+                nutritionTasks: [
+                    { name: 'Kahvaltı', time: '08:00', completed: true },
+                    { name: 'Ara Öğün', time: '11:00', completed: false },
+                    { name: 'Öğle Yemeği', time: '13:00', completed: false },
+                    { name: 'Akşam Yemeği', time: '19:00', completed: false }
+                ]
+            }
+        ];
+
+        let selectedMember = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMembersPage();
+        });
+
+        function initializeMembersPage() {
+            renderMemberList();
+            
+            // Select first member by default
+            if (membersData.length > 0) {
+                selectMember(membersData[0].id);
+            }
+            
+            animateElements();
+        }
+
+        function renderMemberList() {
+            const memberList = document.getElementById('memberList');
+            if (!memberList) return;
+
+            memberList.innerHTML = '';
+            
+            membersData.forEach(member => {
+                const memberCard = document.createElement('div');
+                memberCard.className = `p-4 rounded-lg cursor-pointer transition-all duration-300 ${
+                    member.status === 'active' ? 'member-card-active' : 'member-card-inactive'
+                }`;
+                memberCard.onclick = () => selectMember(member.id);
+                
+                const progressPercentage = Math.round((member.tasksCompleted / member.totalTasks) * 100);
+                
+                memberCard.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <img src="${member.avatar}" alt="${member.name}" class="w-16 h-16 rounded-full object-cover">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-white text-lg">${member.name}</h3>
+                            <p class="text-gray-300 text-sm">${member.age} yaşında</p>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                ${member.goals.map(goal => 
+                                    `<span class="bg-orange-500/20 text-orange-300 text-xs px-2 py-1 rounded-full">${goal}</span>`
+                                ).join('')}
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex items-center justify-between text-sm text-gray-400 mb-1">
+                                    <span>İlerleme</span>
+                                    <span>${progressPercentage}%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-2 rounded-full transition-all duration-300" style="width: ${progressPercentage}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="w-3 h-3 rounded-full ${member.status === 'active' ? 'bg-green-500' : 'bg-red-500'} mb-2"></div>
+                            <p class="text-xs text-gray-400">Son aktivite</p>
+                            <p class="text-xs text-white">${member.lastActivity}</p>
+                        </div>
+                    </div>
+                `;
+                
+                memberList.appendChild(memberCard);
+            });
+        }
+
+        function selectMember(memberId) {
+            selectedMember = membersData.find(m => m.id === memberId);
+            if (!selectedMember) return;
+
+            // Update active state in member list
+            const memberCards = document.querySelectorAll('#memberList > div');
+            memberCards.forEach((card, index) => {
+                if (membersData[index].id === memberId) {
+                    card.classList.add('bg-white/10');
+                } else {
+                    card.classList.remove('bg-white/10');
+                }
+            });
+
+            renderMemberProfile();
+            renderWeightChart();
+            renderBodyFatChart();
+            renderTasks();
+        }
+
+        function renderMemberProfile() {
+            const profileContainer = document.getElementById('memberProfile');
+            if (!profileContainer || !selectedMember) return;
+
+            const progressPercentage = Math.round((selectedMember.tasksCompleted / selectedMember.totalTasks) * 100);
+            const weightChange = selectedMember.weight[selectedMember.weight.length - 1] - selectedMember.weight[0];
+            const bodyFatChange = selectedMember.bodyFat[selectedMember.bodyFat.length - 1] - selectedMember.bodyFat[0];
+
+            profileContainer.innerHTML = `
+                <div class="flex items-start space-x-6">
+                    <img src="${selectedMember.avatar}" alt="${selectedMember.name}" class="w-24 h-24 rounded-full object-cover">
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h1 class="text-3xl font-bold text-white">${selectedMember.name}</h1>
+                                <p class="text-gray-300 text-lg">${selectedMember.age} yaşında</p>
+                            </div>
+                            <div class="flex space-x-3">
+                                <button onclick="openMeasurementModal()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300">
+                                    <i class="fas fa-plus mr-2"></i>Ölçüm Ekle
+                                </button>
+                                <button class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-300">
+                                    <i class="fas fa-message mr-2"></i>Mesaj Gönder
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                            <div class="text-center">
+                                <p class="text-2xl font-bold gradient-text">${selectedMember.weight[selectedMember.weight.length - 1]}</p>
+                                <p class="text-sm text-gray-400">Mevcut Kilo</p>
+                                <p class="text-xs ${weightChange < 0 ? 'text-green-400' : 'text-red-400'}">
+                                    ${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)} kg
+                                </p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold gradient-text">${selectedMember.bodyFat[selectedMember.bodyFat.length - 1]}%</p>
+                                <p class="text-sm text-gray-400">Yağ Oranı</p>
+                                <p class="text-xs ${bodyFatChange < 0 ? 'text-green-400' : 'text-red-400'}">
+                                    ${bodyFatChange > 0 ? '+' : ''}${bodyFatChange.toFixed(1)}%
+                                </p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold gradient-text">${selectedMember.tasksCompleted}/${selectedMember.totalTasks}</p>
+                                <p class="text-sm text-gray-400">Tamamlanan Görev</p>
+                                <p class="text-xs text-orange-400">%${progressPercentage}</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold gradient-text">${selectedMember.goals.length}</p>
+                                <p class="text-sm text-gray-400">Hedef</p>
+                                <div class="flex flex-wrap gap-1 mt-1 justify-center">
+                                    ${selectedMember.goals.map(goal => 
+                                        `<span class="bg-orange-500/20 text-orange-300 text-xs px-2 py-1 rounded-full">${goal}</span>`
+                                    ).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="w-full bg-gray-700 rounded-full h-3">
+                            <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-3 rounded-full transition-all duration-300" style="width: ${progressPercentage}%"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2 text-center">${progressPercentage}% tamamlandı</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderWeightChart() {
+            const chartElement = document.getElementById('weightChart');
+            if (!chartElement || !selectedMember) return;
+
+            const chart = echarts.init(chartElement);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#ff6b35',
+                    textStyle: { color: '#ffffff' }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Başlangıç', 'Hafta 2', 'Hafta 4', 'Güncel'],
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    name: 'Kilo',
+                    type: 'line',
+                    smooth: true,
+                    data: selectedMember.weight,
+                    lineStyle: { color: '#ff6b35', width: 3 },
+                    itemStyle: { color: '#ff6b35' },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(255, 107, 53, 0.3)' },
+                                { offset: 1, color: 'rgba(255, 107, 53, 0.05)' }
+                            ]
+                        }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderBodyFatChart() {
+            const chartElement = document.getElementById('bodyFatChart');
+            if (!chartElement || !selectedMember) return;
+
+            const chart = echarts.init(chartElement);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderColor: '#38a169',
+                    textStyle: { color: '#ffffff' }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Başlangıç', 'Hafta 2', 'Hafta 4', 'Güncel'],
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    name: 'Yağ Oranı',
+                    type: 'line',
+                    smooth: true,
+                    data: selectedMember.bodyFat,
+                    lineStyle: { color: '#38a169', width: 3 },
+                    itemStyle: { color: '#38a169' },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(56, 161, 105, 0.3)' },
+                                { offset: 1, color: 'rgba(56, 161, 105, 0.05)' }
+                            ]
+                        }
+                    }
+                }]
+            };
+
+            chart.setOption(option);
+        }
+
+        function renderTasks() {
+            renderExerciseTasks();
+            renderNutritionTasks();
+        }
+
+        function renderExerciseTasks() {
+            const container = document.getElementById('exerciseTasks');
+            if (!container || !selectedMember) return;
+
+            container.innerHTML = '';
+            
+            selectedMember.exerciseTasks.forEach((task, index) => {
+                const taskElement = document.createElement('div');
+                taskElement.className = `flex items-center justify-between p-3 rounded-lg ${task.completed ? 'bg-green-500/10' : 'bg-white/5'} hover:bg-white/10 transition-colors`;
+                
+                taskElement.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500' : 'border-gray-400'} flex items-center justify-center">
+                            ${task.completed ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                        </div>
+                        <div>
+                            <p class="font-medium text-white">${task.name}</p>
+                            <p class="text-sm text-gray-400">
+                                ${task.sets ? `${task.sets} set x ${task.reps} tekrar` : 
+                                  task.duration ? `${task.duration}` : 
+                                  task.distance ? `${task.distance}` : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="toggleTask('exercise', ${index})" class="text-${task.completed ? 'green' : 'gray'}-400 hover:text-${task.completed ? 'green' : 'gray'}-300 transition-colors">
+                        <i class="fas fa-${task.completed ? 'check-circle' : 'circle'}"></i>
+                    </button>
+                `;
+                
+                container.appendChild(taskElement);
+            });
+        }
+
+        function renderNutritionTasks() {
+            const container = document.getElementById('nutritionTasks');
+            if (!container || !selectedMember) return;
+
+            container.innerHTML = '';
+            
+            selectedMember.nutritionTasks.forEach((task, index) => {
+                const taskElement = document.createElement('div');
+                taskElement.className = `flex items-center justify-between p-3 rounded-lg ${task.completed ? 'bg-green-500/10' : 'bg-white/5'} hover:bg-white/10 transition-colors`;
+                
+                taskElement.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500' : 'border-gray-400'} flex items-center justify-center">
+                            ${task.completed ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                        </div>
+                        <div>
+                            <p class="font-medium text-white">${task.name}</p>
+                            <p class="text-sm text-gray-400">${task.time}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleTask('nutrition', ${index})" class="text-${task.completed ? 'green' : 'gray'}-400 hover:text-${task.completed ? 'green' : 'gray'}-300 transition-colors">
+                        <i class="fas fa-${task.completed ? 'check-circle' : 'circle'}"></i>
+                    </button>
+                `;
+                
+                container.appendChild(taskElement);
+            });
+        }
+
+        function toggleTask(type, index) {
+            if (!selectedMember) return;
+            
+            const taskArray = type === 'exercise' ? selectedMember.exerciseTasks : selectedMember.nutritionTasks;
+            if (taskArray[index]) {
+                taskArray[index].completed = !taskArray[index].completed;
+                
+                // Recalculate completed tasks
+                const completedCount = [...selectedMember.exerciseTasks, ...selectedMember.nutritionTasks]
+                    .filter(task => task.completed).length;
+                selectedMember.tasksCompleted = completedCount;
+                
+                // Re-render affected components
+                renderMemberProfile();
+                renderTasks();
+            }
+        }
+
+        function openMeasurementModal() {
+            document.getElementById('measurementModal').classList.remove('hidden');
+            document.getElementById('measurementModal').classList.add('flex');
+        }
+
+        function closeMeasurementModal() {
+            document.getElementById('measurementModal').classList.add('hidden');
+            document.getElementById('measurementModal').classList.remove('flex');
+        }
+
+        function animateElements() {
+            anime({
+                targets: '.card-hover',
+                translateY: [20, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+        }
+
+        // Handle measurement form submission
+        document.getElementById('measurementForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Handle form submission logic here
+            alert('Ölçüm başarıyla kaydedildi!');
+            closeMeasurementModal();
+        });
+    </script>
+</body>
+</html>
